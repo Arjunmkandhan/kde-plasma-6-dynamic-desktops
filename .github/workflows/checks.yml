@@ -31,18 +31,31 @@ jobs:
 
   kwin:
     runs-on: ubuntu-24.04
-    container: ubuntu:26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:trixie', 'ubuntu:26.04', 'archlinux:base']
+    container: ${{ matrix.image }}
     timeout-minutes: 12
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      - name: Install rolling Plasma with the Qt editor
+        if: matrix.image == 'archlinux:base'
+        run: |
+          pacman -Syu --needed --noconfirm git kwin kpackage kconfig dbus glib2 mesa \
+            python-pyqt6 python-dbus qt6-wayland ttf-dejavu libcap
       - name: Install KWin and session tools
+        if: matrix.image != 'archlinux:base'
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends git ca-certificates python3 \
             kwin-wayland kwin-common kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
-            libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools qt6-wayland xvfb xauth breeze-cursor-theme kwin-x11 kglobalacceld \
-            milou qml6-module-org-kde-kcmutils qml6-module-qtquick-effects
+            libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools qt6-wayland libcap2-bin
+          if [ "${{ matrix.image }}" = "ubuntu:26.04" ]; then
+            apt-get install -y --no-install-recommends xvfb xauth xdotool breeze-cursor-theme \
+              kwin-x11 kglobalacceld milou qml6-module-org-kde-kcmutils qml6-module-qtquick-effects
+          fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -52,4 +65,4 @@ jobs:
           # A virtual compositor needs no real-time scheduling capability.
           getcap /usr/bin/kwin_wayland
           install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
-          bash tests/kwin.sh dist/*.kwinscript
+          bash tests/kwin.sh dist/*.kwinscript "${{ matrix.image }}"

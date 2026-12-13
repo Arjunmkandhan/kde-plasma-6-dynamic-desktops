@@ -3,12 +3,14 @@
 set -euo pipefail
 archive=$(realpath "${1:?Pass a .kwinscript package}")
 home=$(mktemp -d)
+image=${2:-ubuntu:26.04}
 trap 'rm -rf -- "$home"' EXIT
 mkdir -m 700 "$home/runtime"
 env -i LANG=C.UTF-8 PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
     XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LIBGL_ALWAYS_SOFTWARE=1 \
-    dbus-run-session -- bash -eu -o pipefail -s -- "$archive" <<'SESSION'
+    dbus-run-session -- bash -eu -o pipefail -s -- "$archive" "$image" <<'SESSION'
 kwin_wayland --version
+kwriteconfig6 --file kwinrc --group Desktops --key Rows 1
 kpackagetool6 --type KWin/Script --install "$1"
 kpackagetool6 --type KWin/Script --upgrade "$1"
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled true
@@ -122,9 +124,17 @@ expect_count 2
 echo "Live dynamic mode, protected focus, Wayland client and cleanup passed"
 
 # Allow KGlobalAccel's deferred settings write to finish before logout.
+if [[ "$2" != "ubuntu:26.04" ]]; then
+    kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
+    gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+    kpackagetool6 --type KWin/Script --remove dynamicdesktops
+    exit 0
+fi
 python3 tests/editor_smoke.py prepare-restart
 sleep 1
 SESSION
+
+[[ "$image" == "ubuntu:26.04" ]] || exit 0
 
 # A second login uses the same disposable home. X11 supports software OpenGL
 # under Xvfb without a physical DRM render node, so the real Overview can load.
@@ -149,6 +159,7 @@ gdbus wait --session --timeout 15 org.kde.kglobalaccel
 sleep 2
 gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded overview
 python3 tests/editor_smoke.py verify-restart
+python3 tests/grid_drag.py
 
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
