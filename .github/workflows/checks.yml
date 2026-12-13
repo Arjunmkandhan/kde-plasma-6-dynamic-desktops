@@ -24,3 +24,24 @@ jobs:
           sudo apt-get install --no-install-recommends -y python3-pyqt6.qtqml
       - name: Exercise the bundle in Qt
         run: /usr/bin/python3 tests/qt_smoke.py dist/*.kwinscript
+
+  kwin:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 12
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install KWin and session tools
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git ca-certificates python3 \
+            kwin-wayland kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
+            libgl1-mesa-dri
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Exercise the installed script with two virtual outputs
+        run: |
+          python3 tools/build.py
+          bash tests/kwin.sh dist/*.kwinscript

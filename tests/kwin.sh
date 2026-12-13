@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Give the compositor its own home, runtime directory and D-Bus session.
+set -euo pipefail
+archive=$(realpath "${1:?Pass a .kwinscript package}")
+home=$(mktemp -d)
+trap 'rm -rf -- "$home"' EXIT
+mkdir -m 700 "$home/runtime"
+env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
+    XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LIBGL_ALWAYS_SOFTWARE=1 \
+    dbus-run-session -- bash -eu -o pipefail -s -- "$archive" <<'SESSION'
+kwin_wayland --version
+kpackagetool6 --type KWin/Script --install "$1"
+kpackagetool6 --type KWin/Script --upgrade "$1"
+kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled true
+kwin_wayland --virtual --output-count 2 --no-lockscreen --no-kactivities >"$HOME/kwin.log" 2>&1 &
+pid=$!
+cleanup() {
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" || true
+    tail -n 60 "$HOME/kwin.log"
+}
+trap cleanup EXIT
+
+property() {
+    gdbus call --session --dest org.kde.KWin --object-path /VirtualDesktopManager \
+        --method org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager "$1"
+}
+invoke() {
+    gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin \
+        --method org.kde.kglobalaccel.Component.invokeShortcut "$1"
+}
+expect_count() {
+    local actual
+    for i in {1..40}; do
+        actual=$(property count)
+        if [[ "$actual" == "(<uint32 $1>,)" ]]; then return; fi
+        sleep 0.1
+    done
+    echo "Expected $1 desktops, got $actual" >&2
+    return 1
+}
+
+gdbus wait --session --timeout 20 org.kde.KWin
+gdbus wait --session --timeout 15 org.kde.kglobalaccel
+for i in {1..60}; do
+    if grep -qs DynamicDesktopsCreate "$HOME/.config/kglobalshortcutsrc"; then break; fi
+    sleep 0.1
+done
+expect_count 1
+first=$(property current)
+invoke DynamicDesktopsCreate
+expect_count 2
+second=$(property current)
+[[ "$first" != "$second" ]]
+invoke DynamicDesktopsCreate
+expect_count 3
+[[ "$(property current)" != "$second" ]]
+invoke DynamicDesktopsRemove
+expect_count 2
+[[ "$(property current)" == "$second" ]]
+invoke DynamicDesktopsRemove
+expect_count 1
+invoke DynamicDesktopsRemove
+expect_count 1
+[[ "$(property current)" == "$first" ]]
+kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+kpackagetool6 --type KWin/Script --remove dynamicdesktops
+echo "KWin install, update, shortcuts, focus and uninstall passed"
+SESSION
