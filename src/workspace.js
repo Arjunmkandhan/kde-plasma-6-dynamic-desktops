@@ -36,8 +36,7 @@ function selectDesktop(state, id) {
     }
 }
 
-function createAndEnter() {
-    const before = snapshot();
+function appendDesktop(before) {
     const position = before.ids.length;
     workspace.createDesktop(position, "");
     // createDesktop returns void, including when KWin rejects the request.
@@ -46,7 +45,12 @@ function createAndEnter() {
             !sameOrder(after.ids.slice(0, position), before.ids)) {
         throw Error("No confirmed append. Check the desktop limit or other scripts");
     }
-    selectDesktop(after, after.ids[position]);
+    return after;
+}
+
+function createAndEnter() {
+    const after = appendDesktop(snapshot());
+    selectDesktop(after, after.ids[after.ids.length - 1]);
 }
 
 function removeAndReturn() {
@@ -71,4 +75,9 @@ function flag(key) {
 function navigate(step) {
     const state = snapshot();
     selectDesktop(state, neighbor(state.ids, state.current, step, flag("WrapAround")));
+}
+
+function settingNumber(key, fallback, min, max) {
+    const value = Number(readConfig(key, fallback));
+    return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 }

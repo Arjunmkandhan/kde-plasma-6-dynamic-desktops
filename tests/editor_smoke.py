@@ -36,10 +36,12 @@ assert backend.snapshot() == before
 replacement = codes(QKeySequence("Meta+Ctrl+Shift+F9"))
 edits[previous] = replacement
 prefs["WrapAround"] = "false"
+prefs["CleanupDelay"] = "5"
 backend.apply(before, edits, prefs)
 reopened = Editor(DesktopSettings())
 assert reopened.values()[0][previous] == replacement
 assert reopened.values()[1]["WrapAround"] == "false"
+assert reopened.values()[1]["CleanupDelay"] == "5"
 backend.apply(reopened.original, {previous: before[0][previous][0]}, before[1])
 assert backend.snapshot() == before
 print("Qt editor passed with actions:", sorted(window.editors))

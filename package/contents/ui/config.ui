@@ -8,6 +8,38 @@
      <property name="text"><string>Wrap between the first and last desktops</string></property>
     </widget>
    </item>
+   <item row="1" column="0" colspan="2">
+    <widget class="QCheckBox" name="kcfg_DynamicMode">
+     <property name="text"><string>Keep one empty desktop at the end of the list</string></property>
+     <property name="toolTip"><string>Only inactive, empty desktops added automatically in this session can be removed.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="0">
+    <widget class="QLabel" name="minimumLabel">
+     <property name="text"><string>Minimum desktops</string></property>
+     <property name="buddy"><cstring>kcfg_MinimumDesktops</cstring></property>
+    </widget>
+   </item>
+   <item row="2" column="1">
+    <widget class="QSpinBox" name="kcfg_MinimumDesktops">
+     <property name="minimum"><number>1</number></property>
+     <property name="maximum"><number>25</number></property>
+    </widget>
+   </item>
+   <item row="3" column="0">
+    <widget class="QLabel" name="delayLabel">
+     <property name="text"><string>Cleanup delay</string></property>
+     <property name="buddy"><cstring>kcfg_CleanupDelay</cstring></property>
+    </widget>
+   </item>
+   <item row="3" column="1">
+    <widget class="QSpinBox" name="kcfg_CleanupDelay">
+     <property name="suffix"><string> s</string></property>
+     <property name="minimum"><number>1</number></property>
+     <property name="maximum"><number>60</number></property>
+     <property name="value"><number>3</number></property>
+    </widget>
+   </item>
   </layout>
  </widget>
 </ui>

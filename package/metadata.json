@@ -2,8 +2,8 @@
     "KPlugin": {
         "Id": "dynamicdesktops",
         "Name": "Dynamic Desktops",
-        "Description": "Create, remove and navigate virtual desktops with configurable shortcuts.",
-        "Version": "0.3.0",
+        "Description": "Navigate desktops with custom shortcuts and optionally keep an empty workspace ready.",
+        "Version": "0.4.0",
         "EnabledByDefault": false,
         "Icon": "preferences-desktop-virtual",
         "Website": "https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops"

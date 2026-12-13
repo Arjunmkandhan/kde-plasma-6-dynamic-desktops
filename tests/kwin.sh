@@ -80,6 +80,46 @@ export DYNAMIC_DESKTOPS_TEST_HOME="$HOME" QT_QPA_PLATFORM=offscreen
 python3 tools/launcher.py install
 python3 tests/editor_smoke.py
 python3 tools/launcher.py remove
+
+configure() {
+    kwriteconfig6 --file kwinrc --group Script-dynamicdesktops --key "$1" "$2"
+    gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+    sleep 0.4
+}
+configure CleanupDelay 1
+configure MinimumDesktops 2
+configure DynamicMode true
+expect_count 2
+[[ "$(property current)" == "$first" ]]
+invoke DynamicDesktopsNext
+configure MinimumDesktops 1
+sleep 1.5
+expect_count 2
+invoke DynamicDesktopsPrevious
+expect_count 1
+[[ "$(property current)" == "$first" ]]
+
+# Exercise windowAdded/windowRemoved on a native Wayland client.
+QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=wayland-0 python3 -c '
+from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtCore import QTimer
+app = QApplication([])
+window = QWidget()
+window.show()
+QTimer.singleShot(15000, app.quit)
+app.exec()' &
+client=$!
+expect_count 2
+[[ "$(property current)" == "$first" ]]
+kill "$client"
+wait "$client" || true
+expect_count 1
+configure DynamicMode false
+invoke DynamicDesktopsCreate
+invoke DynamicDesktopsPrevious
+sleep 1.5
+expect_count 2
+echo "Live dynamic mode, protected focus, Wayland client and cleanup passed"
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 kpackagetool6 --type KWin/Script --remove dynamicdesktops

@@ -35,7 +35,8 @@ def check():
             script = Path(directory) / "main.js"
             script.write_bytes(package.read("contents/code/main.js"))
             subprocess.run(["node", "--check", script], check=True)
-            subprocess.run(["node", ROOT / "tests/lifecycle.test.js", script], check=True)
+            for test in sorted((ROOT / "tests").glob("*.test.js")):
+                subprocess.run(["node", test, script], check=True)
     print(f"Package checks passed for {archive.name}")
 
 

@@ -2,7 +2,7 @@
 
 [![Plasma desktop checks](https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops/actions/workflows/checks.yml/badge.svg)](https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops/actions/workflows/checks.yml)
 
-**0.3.0 preview · Tasks 1–3 of 5.** Create a virtual desktop and jump straight into it. Remove the current desktop and return to its predecessor in KWin's list.
+**0.4.0 preview · Tasks 1–4 of 5.** Create a virtual desktop and jump straight into it. Remove the current desktop and return to its predecessor in KWin's list.
 
 | Default keys | Action in KDE Shortcuts | Result |
 | --- | --- | --- |
@@ -18,6 +18,14 @@ In **System Settings → Window Management → KWin Scripts**, open the configur
 Meta is the Windows key on most keyboards. **Reassign any shortcut** in **System Settings → Keyboard → Shortcuts**. Search for **Dynamic Desktops** under KWin, select a custom combination and apply. Check for conflicts if an action does not respond.
 
 The final desktop stays in place. KWin manages windows from removed desktops. This script never asks an app to close. If you need a particular window on a specific desktop, move it before deleting the desktop. Tap the removal shortcut once per desktop.
+
+## Automatic workspaces
+
+Manual mode is the default. In **Dynamic Desktops** or the KWin script's settings, enable **Keep one empty desktop at the end of the list**. Choose a minimum count (1–25) and a cleanup delay (1–60 seconds, default 3). The count is a floor while automatic mode is active, so deleting a desktop below the minimum will trigger a replacement.
+
+- Open an application on the last desktop to get a fresh desktop at the end without leaving your current one. Sticky windows and panels do not fill a workspace. Minimized apps count.
+- Closing or moving the last window starts a delay. Only an empty, inactive desktop created automatically in the current session can be removed. A spare stays at the end. Manual desktops and workspaces from past logins stay in place.
+- Rename an automatic desktop to keep it. Turning automatic mode off cancels cleanup and keeps the existing layout. The script does not save a list of window titles or desktop IDs to disk.
 
 ## Install on Kubuntu 26.04
 
@@ -41,7 +49,7 @@ Try the create shortcut, then the remove shortcut on the new empty desktop. If t
 
 ## Update
 
-Run this inside the cloned repository. Keep the previous archive in `dist/` for rollback. Sign out and back in after upgrading so KWin loads the new code.
+Run this inside the cloned repository. When upgrading from 0.1 or 0.2, install the editor prerequisites with the APT command above first. Keep the previous archive in `dist/` for rollback. Sign out and back in after upgrading so KWin loads the new code.
 
 ```bash
 git pull --ff-only &&
@@ -50,10 +58,11 @@ kpackagetool6 --type KWin/Script --upgrade "$package" &&
 python3 tools/launcher.py install
 ```
 
-To roll back a later release to this preview, run the following from the same clone, then sign out and back in.
+To roll back to the original 0.1.0 package if you kept its archive, run the following from the same clone, then sign out and back in.
 
 ```bash
-kpackagetool6 --type KWin/Script --upgrade "$PWD/dist/dynamicdesktops-0.1.0.kwinscript"
+kpackagetool6 --type KWin/Script --upgrade "$PWD/dist/dynamicdesktops-0.1.0.kwinscript" &&
+python3 tools/launcher.py remove
 ```
 
 ## Disable or uninstall
@@ -91,6 +100,7 @@ The check builds twice, compares the bytes, inspects metadata and runs tests on 
 | --- | --- |
 | [policy.js](src/policy.js) | Decide which ID to focus and which order to expect. |
 | [workspace.js](src/workspace.js) | Validate desktop snapshots and perform KWin operations. |
+| [dynamic.js](src/dynamic.js) | React to window and desktop signals, maintain a spare and recheck delayed cleanup. |
 | [shortcuts.js](src/shortcuts.js) | Register persistent action IDs, guard against nested calls and report failures. |
 | [metadata.json](package/metadata.json) | Maintain the package ID and version. |
 | [editor.py](package/contents/settings/editor.py) and [kde.py](package/contents/settings/kde.py) | Qt dialog and KDE integration. |

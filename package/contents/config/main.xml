@@ -3,5 +3,8 @@
   <kcfgfile name="kwinrc"/>
   <group name="Script-dynamicdesktops">
     <entry name="WrapAround" type="Bool"><default>false</default></entry>
+    <entry name="DynamicMode" type="Bool"><default>false</default></entry>
+    <entry name="MinimumDesktops" type="Int"><default>1</default><min>1</min><max>25</max></entry>
+    <entry name="CleanupDelay" type="Int"><default>3</default><min>1</min><max>60</max></entry>
   </group>
 </kcfg>
