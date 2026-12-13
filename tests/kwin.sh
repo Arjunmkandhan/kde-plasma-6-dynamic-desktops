@@ -17,7 +17,6 @@ pid=$!
 cleanup() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" || true
-    if [[ -n "${nested:-}" ]]; then wait "$nested" || true; fi
     tail -n 75 "$HOME/kwin.log"
 }
 trap cleanup EXIT
@@ -122,26 +121,30 @@ sleep 1.5
 expect_count 2
 echo "Live dynamic mode, protected focus, Wayland client and cleanup passed"
 
-# Reopen the same temporary profile in a compositor with Mesa software OpenGL.
-# Only the private test KWin is stopped. Xvfb supplies the nested display.
+# Allow KGlobalAccel's deferred settings write to finish before logout.
 python3 tests/editor_smoke.py prepare-restart
 sleep 1
-kill "$pid"
-wait "$pid" || true
-KWIN_COMPOSE=O2 xvfb-run -a sh -c '
-    echo $$ > "$HOME/kwin.pid"
-    exec kwin_wayland --x11-display "$DISPLAY" --no-lockscreen --no-kactivities
-' >>"$HOME/kwin.log" 2>&1 &
-nested=$!
-for i in {1..60}; do
-    if [[ -s "$HOME/kwin.pid" ]]; then break; fi
-    sleep 0.1
-done
-pid=$(cat "$HOME/kwin.pid")
-[[ "$pid" =~ ^[0-9]+$ ]]
+SESSION
+
+# A second login uses the same disposable home. X11 supports software OpenGL
+# under Xvfb without a physical DRM render node, so the real Overview can load.
+env -i LANG=C.UTF-8 PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
+    XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=KDE LIBGL_ALWAYS_SOFTWARE=1 \
+    DYNAMIC_DESKTOPS_TEST_HOME="$home" KWIN_COMPOSE=O2 \
+    xvfb-run -a dbus-run-session -- bash -eu -o pipefail -s <<'SESSION'
+kwin_x11 --version
+kwin_x11 >"$HOME/kwin-x11.log" 2>&1 &
+pid=$!
+cleanup() {
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" || true
+    tail -n 60 "$HOME/kwin-x11.log"
+}
+trap cleanup EXIT
 gdbus wait --session --timeout 20 org.kde.KWin
 gdbus wait --session --timeout 15 org.kde.kglobalaccel
 sleep 2
+gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded overview
 python3 tests/editor_smoke.py verify-restart
 
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
