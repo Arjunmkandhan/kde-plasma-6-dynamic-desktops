@@ -5,7 +5,6 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
-
 from xml.etree import ElementTree
 
 from build import ROOT, RESOURCES, build

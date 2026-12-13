@@ -20,6 +20,26 @@ previous = "DynamicDesktopsPrevious"
 following = "DynamicDesktopsNext"
 assert len(window.editors) >= 4
 assert before[0][previous] and before[0][following]
+replacement = codes(QKeySequence("Meta+Ctrl+Shift+F9"))
+if sys.argv[1:] == ["prepare-restart"]:
+    backend.apply(before, {previous: replacement}, {})
+    sys.exit(0)
+if sys.argv[1:] == ["verify-restart"]:
+    assert window.values()[0][previous] == replacement, "Binding did not survive KWin restart"
+    assert window.values()[1]["WrapAround"] == "true"
+    print("Actions after restart:", sorted(window.editors))
+    for action, chord in [("Overview", "Meta+Ctrl+Shift+F10"),
+                          ("Grid View", "Meta+Ctrl+Shift+F11")]:
+        assert action in window.editors, f"{action} effect unavailable"
+        window.editors[action].setKeySequence(QKeySequence(chord))
+        backend.apply(before, *window.values())
+        saved = Editor(DesktopSettings())
+        assert saved.values()[0][action] == codes(QKeySequence(chord))
+        backend.apply(saved.original, {action: before[0][action][0]}, {})
+        assert backend.snapshot() == before
+        window = Editor(backend)
+    print("Restart persistence and both KDE effect bindings passed")
+    sys.exit(0)
 window.restore()
 window.reject()
 assert backend.snapshot() == before
@@ -33,7 +53,6 @@ except ValueError:
 else:
     raise AssertionError("Accepted another action's shortcut")
 assert backend.snapshot() == before
-replacement = codes(QKeySequence("Meta+Ctrl+Shift+F9"))
 edits[previous] = replacement
 prefs["WrapAround"] = "false"
 prefs["CleanupDelay"] = "5"

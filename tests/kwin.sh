@@ -17,7 +17,8 @@ pid=$!
 cleanup() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" || true
-    tail -n 60 "$HOME/kwin.log"
+    if [[ -n "${nested:-}" ]]; then wait "$nested" || true; fi
+    tail -n 75 "$HOME/kwin.log"
 }
 trap cleanup EXIT
 
@@ -120,6 +121,28 @@ invoke DynamicDesktopsPrevious
 sleep 1.5
 expect_count 2
 echo "Live dynamic mode, protected focus, Wayland client and cleanup passed"
+
+# Reopen the same temporary profile in a compositor with Mesa software OpenGL.
+# Only the private test KWin is stopped. Xvfb supplies the nested display.
+python3 tests/editor_smoke.py prepare-restart
+sleep 1
+kill "$pid"
+wait "$pid" || true
+KWIN_COMPOSE=O2 xvfb-run -a sh -c '
+    echo $ > "$HOME/kwin.pid"
+    exec kwin_wayland --x11-display "$DISPLAY" --no-lockscreen --no-kactivities
+' >>"$HOME/kwin.log" 2>&1 &
+nested=$!
+for i in {1..60}; do
+    if [[ -s "$HOME/kwin.pid" ]]; then break; fi
+    sleep 0.1
+done
+pid=$(cat "$HOME/kwin.pid")
+gdbus wait --session --timeout 20 org.kde.KWin
+gdbus wait --session --timeout 15 org.kde.kglobalaccel
+sleep 2
+python3 tests/editor_smoke.py verify-restart
+
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 kpackagetool6 --type KWin/Script --remove dynamicdesktops
