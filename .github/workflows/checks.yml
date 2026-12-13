@@ -1,0 +1,26 @@
+name: Plasma desktop checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the packaged script and lifecycle behavior
+        run: python3 tools/check.py
+      - name: Install the Qt 6 JavaScript engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3-pyqt6.qtqml
+      - name: Exercise the bundle in Qt
+        run: /usr/bin/python3 tests/qt_smoke.py dist/*.kwinscript
