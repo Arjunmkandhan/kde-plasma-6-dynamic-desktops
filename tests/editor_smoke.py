@@ -40,6 +40,10 @@ if sys.argv[1:] == ["verify-restart"]:
         window = Editor(backend)
     print("Restart persistence and both KDE effect bindings passed")
     sys.exit(0)
+invalid = dict(before[1], CleanupDelay="bad", MinimumDesktops="999")
+window.populate(before[0], invalid)
+assert window.values()[1]["CleanupDelay"] == "3"
+assert window.values()[1]["MinimumDesktops"] == "1"
 window.restore()
 window.reject()
 assert backend.snapshot() == before

@@ -49,7 +49,8 @@ function startDynamicMode() {
             return;
         }
         const state = snapshot();
-        const used = occupiedDesktops(state.ids, workspace.windowList());
+        const windows = workspace.windowList();
+        const used = occupiedDesktops(state.ids, windows);
         const minimum = settingNumber("MinimumDesktops", 1, 1, 25);
         const last = state.ids.length - 1;
         // Renaming an automatic desktop promotes it to a manual one.
@@ -71,7 +72,8 @@ function startDynamicMode() {
             return;
         }
         const id = state.ids[index];
-        if (due !== id) {
+        // Keep drop targets stable throughout a drag, even if the timer has expired.
+        if (due !== id || placementInProgress(windows)) {
             pending = id;
             cleanup.interval = settingNumber("CleanupDelay", 3, 1, 60) * 1000;
             cleanup.start();

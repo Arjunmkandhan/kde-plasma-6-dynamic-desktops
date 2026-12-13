@@ -53,16 +53,23 @@ jobs:
             kwin-wayland kwin-common kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
             libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools qt6-wayland libcap2-bin
           if [ "${{ matrix.image }}" = "ubuntu:26.04" ]; then
-            apt-get install -y --no-install-recommends xvfb xauth xdotool breeze-cursor-theme \
+            apt-get install -y --no-install-recommends xvfb xauth xdotool libkscreen-bin breeze-cursor-theme \
               kwin-x11 kglobalacceld milou qml6-module-org-kde-kcmutils qml6-module-qtquick-effects
           fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check out the previous package for upgrade and rollback
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: 29bc452e62dbc5157c2556265aea8fb8d3f07c1f
+          path: .previous
       - name: Exercise the installed script with two virtual outputs
         run: |
           python3 tools/build.py
           # A virtual compositor needs no real-time scheduling capability.
           getcap /usr/bin/kwin_wayland
           install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
-          bash tests/kwin.sh dist/*.kwinscript "${{ matrix.image }}"
+          previous=$(python3 .previous/tools/build.py)
+          bash tests/kwin.sh dist/*.kwinscript "${{ matrix.image }}" "$previous"

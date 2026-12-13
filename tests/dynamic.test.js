@@ -175,3 +175,63 @@ test("a compositor refusal does not create a retry loop", () => {
     assert.equal(s.timers.size, 0);
     assert.equal(s.warnings.length, 1);
 });
+
+test("a window shared between desktops protects each placement", () => {
+    const s = setup({ DynamicMode: true, MinimumDesktops: 2 });
+    s.advance();
+    s.add(0, { desktops: s.workspace.desktops.slice() });
+    s.configure({ MinimumDesktops: 1 });
+    s.advance(5000);
+    assert.deepEqual(s.ids(), ["manual", "auto1", "auto2"]);
+});
+
+test("uncertain layout data defers cleanup until a trustworthy signal", () => {
+    const s = setup({ DynamicMode: true, MinimumDesktops: 2 });
+    s.advance();
+    const w = s.add(0, { desktops: [{ id: "stale" }] });
+    s.configure({ MinimumDesktops: 1 });
+    s.advance(5000);
+    assert.deepEqual(s.ids(), ["manual", "auto1"]);
+    assert.ok(s.warnings.length > 0);
+    s.close(w);
+    s.advance(5000);
+    assert.deepEqual(s.ids(), ["manual"]);
+});
+
+test("a grid gesture or an interactive move defers pending removal", () => {
+    for (const mode of ["overview", "move"]) {
+        const s = setup({ DynamicMode: true, MinimumDesktops: 2, CleanupDelay: 1 });
+        s.advance();
+        let active = true;
+        s.workspace.isEffectActive = id => id === mode && active;
+        const win = s.add(0, { onAllDesktops: true, move: mode === "move" });
+        s.configure({ MinimumDesktops: 1 });
+        s.advance(2500);
+        assert.deepEqual(s.ids(), ["manual", "auto1"]);
+        active = win.move = false;
+        s.advance(3000);
+        assert.deepEqual(s.ids(), ["manual"]);
+    }
+});
+
+test("invalid settings cannot cause bulk creation or immediate removal", () => {
+    const s = setup({ DynamicMode: true, MinimumDesktops: "50000", CleanupDelay: -1 });
+    s.advance();
+    assert.equal(s.ids().length, 1);
+    s.configure({ MinimumDesktops: 2 });
+    s.advance();
+    s.configure({ MinimumDesktops: 0 });
+    s.advance(2000);
+    assert.equal(s.ids().length, 2);
+    s.advance(2000);
+    assert.equal(s.ids().length, 1);
+});
+
+test("newly enabled automation leaves a previous session's empty desktops intact", () => {
+    const s = setup({ DynamicMode: true, MinimumDesktops: 2 });
+    s.advance();
+    s.configure({ DynamicMode: false });
+    s.configure({ DynamicMode: true, MinimumDesktops: 1 });
+    s.advance(10000);
+    assert.deepEqual(s.ids(), ["manual", "auto1"]);
+});

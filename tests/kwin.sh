@@ -2,16 +2,17 @@
 # Give the compositor its own home, runtime directory and D-Bus session.
 set -euo pipefail
 archive=$(realpath "${1:?Pass a .kwinscript package}")
+previous=$(realpath "${3:-$archive}")
 home=$(mktemp -d)
 image=${2:-ubuntu:26.04}
 trap 'rm -rf -- "$home"' EXIT
 mkdir -m 700 "$home/runtime"
 env -i LANG=C.UTF-8 PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
     XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LIBGL_ALWAYS_SOFTWARE=1 \
-    dbus-run-session -- bash -eu -o pipefail -s -- "$archive" "$image" <<'SESSION'
+    dbus-run-session -- bash -eu -o pipefail -s -- "$archive" "$image" "$previous" <<'SESSION'
 kwin_wayland --version
 kwriteconfig6 --file kwinrc --group Desktops --key Rows 1
-kpackagetool6 --type KWin/Script --install "$1"
+kpackagetool6 --type KWin/Script --install "$3"
 kpackagetool6 --type KWin/Script --upgrade "$1"
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled true
 kwin_wayland --virtual --output-count 2 --no-lockscreen --no-kactivities >"$HOME/kwin.log" 2>&1 &
@@ -79,7 +80,12 @@ invoke DynamicDesktopsRemove
 expect_count 1
 [[ "$(property current)" == "$first" ]]
 export DYNAMIC_DESKTOPS_TEST_HOME="$HOME" QT_QPA_PLATFORM=offscreen
-python3 tools/launcher.py install
+if [[ "$2" == "ubuntu:26.04" ]]; then
+    QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=wayland-0 python3 tests/displays.py
+    expect_count 1
+    [[ "$(property current)" == "$first" ]]
+fi
+python3 "$HOME/.local/share/kwin/scripts/dynamicdesktops/contents/settings/launcher.py" install
 python3 tests/editor_smoke.py
 python3 tools/launcher.py remove
 
@@ -127,6 +133,7 @@ echo "Live dynamic mode, protected focus, Wayland client and cleanup passed"
 if [[ "$2" != "ubuntu:26.04" ]]; then
     kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
     gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+    kpackagetool6 --type KWin/Script --upgrade "$3"
     kpackagetool6 --type KWin/Script --remove dynamicdesktops
     exit 0
 fi

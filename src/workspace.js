@@ -81,3 +81,15 @@ function settingNumber(key, fallback, min, max) {
     const value = Number(readConfig(key, fallback));
     return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 }
+
+function placementInProgress(windows) {
+    if (typeof workspace.isEffectActive === "function" && workspace.isEffectActive("overview")) {
+        return true;
+    }
+    for (let i = 0; i < windows.length; ++i) {
+        if (windows[i].move || windows[i].resize) {
+            return true;
+        }
+    }
+    return false;
+}

@@ -27,6 +27,8 @@ def build():
     with zipfile.ZipFile(archive, "w") as package:
         package.writestr(zipfile.ZipInfo("metadata.json"), metadata)
         package.writestr(zipfile.ZipInfo("contents/code/main.js"), script)
+        package.writestr(zipfile.ZipInfo("contents/settings/launcher.py"),
+                         (ROOT / "tools/launcher.py").read_bytes())
         for path in RESOURCES:
             package.writestr(zipfile.ZipInfo(path), (ROOT / "package" / path).read_bytes())
     return archive

@@ -61,7 +61,13 @@ class Editor(QDialog):
             if isinstance(widget, QCheckBox):
                 widget.setChecked(value.lower() in ("true", "1", "yes", "on"))
             else:
-                widget.setValue(int(value))
+                try:
+                    number = int(value)
+                except ValueError:
+                    number = int(defaults()[name])
+                if not widget.minimum() <= number <= widget.maximum():
+                    number = int(defaults()[name])
+                widget.setValue(number)
 
     def restore(self):
         keys = {name: [codes(QKeySequence(binding))] for name, (_, binding) in ACTIONS.items()}

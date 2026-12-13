@@ -16,13 +16,17 @@ def check():
     if build().read_bytes() != original:
         raise RuntimeError("Non-reproducible package")
     with zipfile.ZipFile(archive) as package:
-        if package.namelist() != ["metadata.json", "contents/code/main.js", *RESOURCES]:
+        if package.namelist() != ["metadata.json", "contents/code/main.js",
+                                 "contents/settings/launcher.py", *RESOURCES]:
             raise RuntimeError("Unexpected KWin package layout")
         schema, form = (ElementTree.fromstring(package.read(path)) for path in RESOURCES[:2])
         keys = {entry.attrib["name"] for entry in schema.findall(".//{*}entry")}
         widgets = {w.get("name")[5:] for w in form.iter("widget") if w.get("name").startswith("kcfg_")}
         if not keys or keys != widgets:
             raise RuntimeError("KConfig schema and settings page disagree")
+        for name in package.namelist():
+            if name.endswith(".py"):
+                compile(package.read(name), name, "exec")
         info = json.loads(package.read("metadata.json"))
         if (info["KPackageStructure"] != "KWin/Script"
                 or info["KPlugin"]["Id"] != "dynamicdesktops"

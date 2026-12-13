@@ -50,7 +50,7 @@ class DesktopSettings:
         actions = self.accel.allActionsForComponent(["kwin", "", "", ""])
         self.ids = {str(row[1]): list(row) for row in actions if row[1] in ACTIONS}
         try:
-            effects = dbus.Interface(bus.get_object("org.kde.KWin", "/Effects"),
+            effects = dbus.Interface(bus.get_object("org.kde.KWin", "/Effects", introspect=False),
                                      "org.kde.kwin.Effects")
             available = effects.isEffectLoaded("overview")
         except dbus.DBusException:
