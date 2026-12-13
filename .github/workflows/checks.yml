@@ -21,7 +21,7 @@ jobs:
       - name: Install the Qt 6 JavaScript engine
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y python3-pyqt6 pyqt6-dev-tools.qtqml
+          sudo apt-get install --no-install-recommends -y python3-pyqt6.qtqml
       - name: Exercise the bundle in Qt
         run: /usr/bin/python3 tests/qt_smoke.py dist/*.kwinscript
 
@@ -37,7 +37,7 @@ jobs:
           apt-get update -qq
           apt-get install -y --no-install-recommends git ca-certificates python3 \
             kwin-wayland kwin-common kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
-            libgl1-mesa-dri python3-dbus python3-pyqt6
+            libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
