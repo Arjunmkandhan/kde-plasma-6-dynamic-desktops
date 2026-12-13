@@ -62,3 +62,13 @@ function removeAndReturn() {
     }
     selectDesktop(after, plan.focus);
 }
+
+function flag(key) {
+    const value = typeof readConfig === "function" && readConfig(key, false);
+    return value === true || value === "true" || value === 1;
+}
+
+function navigate(step) {
+    const state = snapshot();
+    selectDesktop(state, neighbor(state.ids, state.current, step, flag("WrapAround")));
+}

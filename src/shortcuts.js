@@ -33,3 +33,7 @@ bind("DynamicDesktopsCreate", "Dynamic Desktops: Create and Enter",
     "Meta+Ctrl+Insert", createAndEnter);
 bind("DynamicDesktopsRemove", "Dynamic Desktops: Remove Current",
     "Meta+Ctrl+Shift+Delete", removeAndReturn);
+bind("DynamicDesktopsPrevious", "Dynamic Desktops: Previous Desktop",
+    "Meta+Ctrl+Alt+Left", function () { navigate(-1); });
+bind("DynamicDesktopsNext", "Dynamic Desktops: Next Desktop",
+    "Meta+Ctrl+Alt+Right", function () { navigate(1); });

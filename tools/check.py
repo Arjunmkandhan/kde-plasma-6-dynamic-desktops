@@ -6,7 +6,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from build import ROOT, build
+from xml.etree import ElementTree
+
+from build import ROOT, RESOURCES, build
 
 
 def check():
@@ -15,8 +17,13 @@ def check():
     if build().read_bytes() != original:
         raise RuntimeError("Non-reproducible package")
     with zipfile.ZipFile(archive) as package:
-        if package.namelist() != ["metadata.json", "contents/code/main.js"]:
+        if package.namelist() != ["metadata.json", "contents/code/main.js", *RESOURCES]:
             raise RuntimeError("Unexpected KWin package layout")
+        schema, form = (ElementTree.fromstring(package.read(path)) for path in RESOURCES)
+        keys = {entry.attrib["name"] for entry in schema.findall(".//{*}entry")}
+        widgets = {w.get("name")[5:] for w in form.iter("widget") if w.get("name").startswith("kcfg_")}
+        if not keys or keys != widgets:
+            raise RuntimeError("KConfig schema and settings page disagree")
         info = json.loads(package.read("metadata.json"))
         if (info["KPackageStructure"] != "KWin/Script"
                 or info["KPlugin"]["Id"] != "dynamicdesktops"

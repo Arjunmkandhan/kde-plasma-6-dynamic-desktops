@@ -2,14 +2,19 @@
 
 [![Plasma desktop checks](https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops/actions/workflows/checks.yml/badge.svg)](https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops/actions/workflows/checks.yml)
 
-**0.1.0 preview · Task 1 of 5.** Create a virtual desktop and jump straight into it. Remove the current desktop and return to its predecessor in KWin's list.
+**0.2.0 preview · Tasks 1–2 of 5.** Create a virtual desktop and jump straight into it. Remove the current desktop and return to its predecessor in KWin's list.
 
 | Default keys | Action in KDE Shortcuts | Result |
 | --- | --- | --- |
 | Meta + Ctrl + Insert | Dynamic Desktops: Create and Enter | Append a desktop with KWin's default name and enter it. |
 | Meta + Ctrl + Shift + Delete | Dynamic Desktops: Remove Current | Remove the current desktop and go to the one before it. On the first desktop, go to the next survivor. |
 
-Meta is the Windows key on most keyboards. **Reassign either shortcut** in **System Settings → Keyboard → Shortcuts**. Search for **Dynamic Desktops** under KWin, select a custom combination and apply. Check for conflicts if an action does not respond.
+| Meta + Ctrl + Alt + Left | Dynamic Desktops: Previous Desktop | Previous desktop in list order. |
+| Meta + Ctrl + Alt + Right | Dynamic Desktops: Next Desktop | Next desktop in list order. |
+
+In **System Settings → Window Management → KWin Scripts**, open the configuration button for **Dynamic Desktops** to enable wrap-around. By default both actions stop at the ends. List order works across rows and leaves KDE's other navigation actions unchanged.
+
+Meta is the Windows key on most keyboards. **Reassign any shortcut** in **System Settings → Keyboard → Shortcuts**. Search for **Dynamic Desktops** under KWin, select a custom combination and apply. Check for conflicts if an action does not respond.
 
 The final desktop stays in place. KWin manages windows from removed desktops. This script never asks an app to close. If you need a particular window on a specific desktop, move it before deleting the desktop. Tap the removal shortcut once per desktop.
 
@@ -65,7 +70,7 @@ If Plasma cannot start, run the first and last commands from a text console as y
 - Primary target is Kubuntu 26.04.1 with Plasma 6.6.7 on Wayland. See the [plan](PLAN.md) for source checks and the hardware test matrix. Physical NVIDIA/Intel hybrid graphics, docking, suspend/resume and other Plasma versions need live verification.
 - Virtual desktops follow KWin across all displays. The package leaves graphics drivers, monitor layout, scaling and rendering to KDE. It does not install a background service.
 - [KWin 6.6.7](https://github.com/KDE/kwin/blob/v6.6.7/src/virtualdesktops.h) allows up to 25 desktops. The script checks what KWin actually created before switching. A refusal at the limit leaves your selection alone.
-- Use Plasma's own Overview (usually Meta + W) or Desktop Grid for drag-and-drop today. Left/right navigation with optional wrapping, the in-app shortcut editor and automatic empty desktops are scheduled in [Tasks 2–4](PLAN.md).
+- Use Plasma's own Overview (usually Meta + W) or Desktop Grid for drag-and-drop today. The in-app shortcut editor and automatic empty desktops are scheduled in [Tasks 3–4](PLAN.md).
 - For diagnostics, check `kpackagetool6 --type KWin/Script --list` and `journalctl --user -b | grep -F '[Dynamic Desktops]'`. Disable other workspace scripts temporarily if desktop order changes unexpectedly.
 
 ## Development

@@ -13,3 +13,11 @@ function sameOrder(actual, expected) {
     return actual.length === expected.length &&
         expected.every(function (id, index) { return actual[index] === id; });
 }
+
+function neighbor(ids, index, step, wrap) {
+    const next = index + step;
+    if (next >= 0 && next < ids.length) {
+        return ids[next];
+    }
+    return wrap ? ids[(next + ids.length) % ids.length] : ids[index];
+}

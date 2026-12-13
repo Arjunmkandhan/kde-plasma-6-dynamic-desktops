@@ -8,7 +8,10 @@ const script = new vm.Script(readFileSync(process.argv[2], "utf8"));
 const CREATE = "DynamicDesktopsCreate";
 const REMOVE = "DynamicDesktopsRemove";
 
-function session(ids = ["a", "b", "c"], active = 1, overrides = {}) {
+const PREVIOUS = "DynamicDesktopsPrevious";
+const NEXT = "DynamicDesktopsNext";
+
+function session(ids = ["a", "b", "c"], active = 1, overrides = {}, config = {}) {
     const desktops = ids.map(id => ({ id }));
     const warnings = [];
     const actions = new Map();
@@ -29,6 +32,7 @@ function session(ids = ["a", "b", "c"], active = 1, overrides = {}) {
     };
     script.runInNewContext({
         workspace,
+        readConfig(key, fallback) { return config[key] ?? fallback; },
         console: { warn: message => warnings.push(message) },
         registerShortcut(id, label, keys, callback) {
             actions.set(id, { label, keys, callback });
@@ -42,9 +46,9 @@ function session(ids = ["a", "b", "c"], active = 1, overrides = {}) {
     };
 }
 
-test("loading registers two actions without changing the session", () => {
+test("loading registers four actions without changing the session", () => {
     const s = session();
-    assert.deepEqual([...s.actions.keys()], [CREATE, REMOVE]);
+    assert.deepEqual([...s.actions.keys()], [CREATE, REMOVE, PREVIOUS, NEXT]);
     assert.deepEqual(s.ids(), ["a", "b", "c"]);
     assert.equal(s.workspace.currentDesktop.id, "b");
     assert.equal(s.warnings.length, 0);
@@ -154,4 +158,38 @@ test("missing shortcut support is reported without throwing at startup", () => {
     const warnings = [];
     script.runInNewContext({ console: { warn: message => warnings.push(message) } });
     assert.ok(warnings.length > 0);
+});
+
+test("navigation follows the current list, including after reordering", () => {
+    const s = session();
+    s.press(NEXT);
+    assert.equal(s.workspace.currentDesktop.id, "c");
+    s.workspace.desktops = [s.workspace.desktops[1], s.workspace.desktops[0], s.workspace.desktops[2]];
+    s.press(PREVIOUS);
+    assert.equal(s.workspace.currentDesktop.id, "a");
+});
+
+test("boundaries stop by default and honor live wrap changes in both directions", () => {
+    const config = {};
+    const s = session(["a", "b"], 0, {}, config);
+    s.press(PREVIOUS);
+    assert.equal(s.workspace.currentDesktop.id, "a");
+    config.WrapAround = true;
+    s.press(PREVIOUS);
+    assert.equal(s.workspace.currentDesktop.id, "b");
+    config.WrapAround = "false";
+    s.press(NEXT);
+    assert.equal(s.workspace.currentDesktop.id, "b");
+    config.WrapAround = "true";
+    s.press(NEXT);
+    assert.equal(s.workspace.currentDesktop.id, "a");
+    assert.equal(s.warnings.length, 0);
+});
+
+test("one desktop is stable even with wrapping enabled", () => {
+    const s = session(["a"], 0, {}, { WrapAround: true });
+    s.press(PREVIOUS);
+    s.press(NEXT);
+    assert.equal(s.workspace.currentDesktop.id, "a");
+    assert.equal(s.warnings.length, 0);
 });

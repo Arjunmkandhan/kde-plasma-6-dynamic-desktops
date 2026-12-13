@@ -5,7 +5,7 @@ archive=$(realpath "${1:?Pass a .kwinscript package}")
 home=$(mktemp -d)
 trap 'rm -rf -- "$home"' EXIT
 mkdir -m 700 "$home/runtime"
-env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
+env -i LANG=C.UTF-8 PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
     XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE LIBGL_ALWAYS_SOFTWARE=1 \
     dbus-run-session -- bash -eu -o pipefail -s -- "$archive" <<'SESSION'
 kwin_wayland --version
@@ -52,6 +52,19 @@ invoke DynamicDesktopsCreate
 expect_count 2
 second=$(property current)
 [[ "$first" != "$second" ]]
+invoke DynamicDesktopsNext
+[[ "$(property current)" == "$second" ]]
+invoke DynamicDesktopsPrevious
+[[ "$(property current)" == "$first" ]]
+kwriteconfig6 --file kwinrc --group Script-dynamicdesktops --key WrapAround true
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+sleep 0.5
+invoke DynamicDesktopsPrevious
+[[ "$(property current)" == "$second" ]]
+invoke DynamicDesktopsNext
+[[ "$(property current)" == "$first" ]]
+invoke DynamicDesktopsNext
+[[ "$(property current)" == "$second" ]]
 invoke DynamicDesktopsCreate
 expect_count 3
 [[ "$(property current)" != "$second" ]]

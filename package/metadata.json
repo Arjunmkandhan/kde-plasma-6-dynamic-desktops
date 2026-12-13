@@ -2,13 +2,14 @@
     "KPlugin": {
         "Id": "dynamicdesktops",
         "Name": "Dynamic Desktops",
-        "Description": "Create and enter a virtual desktop or remove the current one and return to its neighbor.",
-        "Version": "0.1.0",
+        "Description": "Create, remove and navigate virtual desktops with configurable shortcuts.",
+        "Version": "0.2.0",
         "EnabledByDefault": false,
         "Icon": "preferences-desktop-virtual",
         "Website": "https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops"
     },
     "KPackageStructure": "KWin/Script",
     "X-Plasma-API": "javascript",
-    "X-Plasma-MainScript": "code/main.js"
+    "X-Plasma-MainScript": "code/main.js",
+    "X-KDE-ConfigModule": "kwin/effects/configs/kcm_kwin4_genericscripted"
 }
