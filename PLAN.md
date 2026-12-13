@@ -1,43 +1,22 @@
 # Dynamic Desktops for Plasma 6
 
-Start with keyboard control of KWin virtual desktops on Kubuntu 26.04.1, Plasma 6.6.7 and Wayland. Target the Plasma 6 family. Record tested versions separately from source compatibility.
+The extension runs as a per-user KWin script. KWin owns the virtual desktop list, transitions, window placement and output handling. The optional Qt 6 editor uses KDE configuration and global shortcut services. All displays share one desktop list. No polling service, private compositor ABI, telemetry or driver configuration is required.
 
-## Design decision
+## Delivery status
 
-Use a per-user KWin JavaScript package. KWin already owns virtual desktops, global shortcuts, window placement, transitions and output handling. The script needs no compositor fork, private C++ ABI, GPU access, root daemon or polling loop. All screens follow the session's virtual desktop. Independent workspaces per monitor are out of scope. Keep rendering and drag-and-drop in Plasma.
+| Task | Outcome | Evidence |
+| --- | --- | --- |
+| 1. Desktop lifecycle | Create and enter, remove and return, preserve the sole desktop | [Lifecycle tests](tests/lifecycle.test.js) |
+| 2. Navigation | Previous and next in list order, opt-in wrapping, live KConfig changes | [Session checks](tests/kwin.sh) |
+| 3. Settings and Overview | Editable shortcuts, conflict checks, login persistence, native desktop grid | [Editor](tests/editor_smoke.py) and [drag test](tests/grid_drag.py) |
+| 4. Dynamic workspaces | Optional empty spare, minimum count and delayed cleanup | [Dynamic tests](tests/dynamic.test.js) |
+| 5. Compatibility and packaging | Preview validation, install and rollback, checksums and release workflow | [Results and remaining physical checks](COMPATIBILITY.md) |
 
-KWin runs the script inside the compositor. Keep each callback short and bounded, re-read desktop IDs on every action, validate state before writes, and contain exceptions. Never cache a removed QObject. An API mismatch should leave the action unavailable or stop it with a diagnostic. Native compositor defects remain possible. Do not collect window titles or send telemetry.
+## Decisions and boundaries
 
-The repository started empty. [KWin 6.0](https://github.com/KDE/kwin/blob/v6.0.0/src/scripting/workspace_wrapper.h) and [6.6.7](https://github.com/KDE/kwin/blob/v6.6.7/src/scripting/workspace_wrapper.h) expose desktops, currentDesktop, createDesktop and removeDesktop. [6.6.7 limits the count to 25](https://github.com/KDE/kwin/blob/v6.6.7/src/virtualdesktops.h). Respect the running compositor's limit. Do not hard-code it.
+- Re-read KWin's desktop IDs on each action. Confirm the new layout before following a creation or removal with a focus change. The running compositor enforces its own limit. [KWin 6.6.7](https://github.com/KDE/kwin/blob/v6.6.7/src/virtualdesktops.h) allows 25.
+- Keep automatic ownership in memory. If window assignments cannot be determined, leave the layout alone. Automatic mode is off by default.
+- Share the configuration form between System Settings and the editor. Keep the keyboard core usable when a KDE effect or the optional editor is unavailable.
+- New Plasma versions start unverified. Physical Intel and NVIDIA graphics, docking, Wayland drag gestures and suspend/resume require [device evidence](COMPATIBILITY.md) before a stable release.
 
-## Five tasks in delivery order
-
-### 1. Installable desktop lifecycle
-
-- Establish Git history and a check workflow. Build a versioned KWin package from separate policy, workspace adapter and shortcut modules in src/. Add tests, package metadata and README commands for install, upgrade, rollback and removal.
-- Register two configurable actions in KDE Shortcuts. Append a desktop and enter it. When deleting, select the previous desktop in list order, or the next survivor for the first desktop. Preserve the sole desktop. Leave window relocation to KWin.
-- Verify with packaged-script tests for normal actions, refusal, changing lists, missing APIs and re-entry. Check package structure and reproducibility. Document a live Plasma smoke test.
-
-### 2. Navigation and wrap preference
-
-- Extend Task 1 policy and actions with previous and next in list order, including multi-row layouts. Add KConfig schema and a KWin script settings page for wrapping. Default to stopping at either end. Leave global KWin navigation preferences untouched.
-- Test both directions at each boundary with wrapping on and off, a single desktop, reordered desktops and persisted settings.
-
-### 3. Native shortcut editor and Overview
-
-- Build a small Qt 6 / KDE Frameworks settings app alongside the script. Discover the existing KWin Overview action and Task 1–2 actions. Edit bindings through KDE global shortcut services with conflict checks, cancel and reset. Preserve Meta+W until the user changes it.
-- Use Plasma Overview / Desktop Grid for showing all desktops and dragging windows. Verify dragging between desktops, shortcut persistence after login and graceful handling of a disabled effect or unavailable action. Keep the keyboard core usable without the editor.
-
-### 4. Optional dynamic workspaces
-
-- Add an opt-in event-driven policy and settings for one empty trailing desktop, a minimum count and delayed cleanup. Track automatic desktop IDs for this session only. Exclude sticky windows, panels and desktop backgrounds from occupancy. Recheck after every move before removing an empty, inactive, automatically created desktop.
-- Test rapid launches, delayed window moves, pinned windows, manual desktops, re-login, the compositor limit and disabling the feature mid-cleanup. Default to manual mode and retain ambiguous desktops.
-
-### 5. Compatibility and release validation
-
-- Expand CI and the manual matrix to cover an early Plasma 6, 6.6.7 and the latest available Plasma 6, Wayland and supported X11 sessions. Record exact versions and failures. Include Intel, NVIDIA hybrid offload, external monitor hotplug, mixed scaling, suspend/resume, updates and removal.
-- Publish a tested support table, changelog, recovery steps and versioned package checksums before a stable release. Require evidence for each compatibility claim. A new minor version starts unverified.
-
-## Change workflow
-
-Bootstrap on main. For later work use one topic branch per task, run checks locally and on pull requests, and review the diff before merge. Keep action and package IDs stable across upgrades. Update tests and documentation with each behavior change. Use major.minor.patch versions, with 0.x for previews. Mark releases only after live checks. Revert a faulty change with a new commit. Disable the script first if necessary and reinstall the last known good package. Removing the extension leaves the user's desktop layout in place.
+See the [code map and change workflow](CONTRIBUTING.md), [changelog](CHANGELOG.md) and [recovery guide](RECOVERY.md).

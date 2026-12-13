@@ -68,8 +68,46 @@ jobs:
       - name: Exercise the installed script with two virtual outputs
         run: |
           python3 tools/build.py
+          version=$(python3 -c 'import json; print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
+          if [ -f "releases/$version/SHA256SUMS" ]; then
+            (cd dist && sha256sum --check --strict "../releases/$version/SHA256SUMS")
+          fi
           # A virtual compositor needs no real-time scheduling capability.
           getcap /usr/bin/kwin_wayland
           install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
           previous=$(python3 .previous/tools/build.py)
           bash tests/kwin.sh dist/*.kwinscript "${{ matrix.image }}" "$previous"
+
+  preview:
+    needs: [package, kwin]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release preview v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the version and pinned checksum
+        run: |
+          set -euo pipefail
+          archive=$(python3 tools/build.py)
+          version=$(python3 -c 'import json; print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
+          test "$(git log -1 --format=%s)" = "Release preview v$version"
+          cp "releases/$version/SHA256SUMS" dist/
+          (cd dist && sha256sum --check --strict SHA256SUMS)
+          test "$(sha256sum "$archive" | cut -d' ' -f1)  $(basename "$archive")" = "$(cat dist/SHA256SUMS)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish a preview and verify the GitHub download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          gh release create "$tag" dist/*.kwinscript dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --title "Dynamic Desktops $VERSION" \
+            --notes-file "releases/$VERSION/NOTES.md"
+          gh release download "$tag" --dir downloaded
+          cmp dist/SHA256SUMS downloaded/SHA256SUMS
+          (cd downloaded && sha256sum --check --strict SHA256SUMS)
