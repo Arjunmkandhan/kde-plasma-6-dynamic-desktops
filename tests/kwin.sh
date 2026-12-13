@@ -76,6 +76,10 @@ expect_count 1
 invoke DynamicDesktopsRemove
 expect_count 1
 [[ "$(property current)" == "$first" ]]
+export DYNAMIC_DESKTOPS_TEST_HOME="$HOME" QT_QPA_PLATFORM=offscreen
+python3 tools/launcher.py install
+python3 tests/editor_smoke.py
+python3 tools/launcher.py remove
 kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 kpackagetool6 --type KWin/Script --remove dynamicdesktops

@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-RESOURCES = ("contents/config/main.xml", "contents/ui/config.ui")
+RESOURCES = ("contents/config/main.xml", "contents/ui/config.ui",
+             "contents/settings/editor.py", "contents/settings/kde.py")
 MODULES = ("policy", "workspace", "shortcuts")
 
 

@@ -3,7 +3,7 @@
         "Id": "dynamicdesktops",
         "Name": "Dynamic Desktops",
         "Description": "Create, remove and navigate virtual desktops with configurable shortcuts.",
-        "Version": "0.2.0",
+        "Version": "0.3.0",
         "EnabledByDefault": false,
         "Icon": "preferences-desktop-virtual",
         "Website": "https://github.com/Arjunmkandhan/kde-plasma-6-dynamic-desktops"

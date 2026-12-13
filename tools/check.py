@@ -19,7 +19,7 @@ def check():
     with zipfile.ZipFile(archive) as package:
         if package.namelist() != ["metadata.json", "contents/code/main.js", *RESOURCES]:
             raise RuntimeError("Unexpected KWin package layout")
-        schema, form = (ElementTree.fromstring(package.read(path)) for path in RESOURCES)
+        schema, form = (ElementTree.fromstring(package.read(path)) for path in RESOURCES[:2])
         keys = {entry.attrib["name"] for entry in schema.findall(".//{*}entry")}
         widgets = {w.get("name")[5:] for w in form.iter("widget") if w.get("name").startswith("kcfg_")}
         if not keys or keys != widgets:
