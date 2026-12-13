@@ -24,7 +24,7 @@ The final desktop stays in place. KWin manages windows from removed desktops. Th
 Use a terminal in your Plasma 6 session. Install any missing prerequisites with APT. Only the APT command needs administrator access.
 
 ```bash
-sudo apt install git python3 kpackagetool6 libkf6config-bin libglib2.0-bin python3-pyqt6 python3-dbus
+sudo apt install git python3 kpackagetool6 libkf6config-bin libglib2.0-bin python3-pyqt6 pyqt6-dev-tools python3-dbus
 ```
 
 ```bash

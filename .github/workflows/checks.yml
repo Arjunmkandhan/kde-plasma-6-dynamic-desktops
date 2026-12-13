@@ -21,7 +21,7 @@ jobs:
       - name: Install the Qt 6 JavaScript engine
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y python3-pyqt6.qtqml
+          sudo apt-get install --no-install-recommends -y python3-pyqt6 pyqt6-dev-tools.qtqml
       - name: Exercise the bundle in Qt
         run: /usr/bin/python3 tests/qt_smoke.py dist/*.kwinscript
 
