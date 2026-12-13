@@ -133,6 +133,28 @@ env -i LANG=C.UTF-8 PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$home/runtime" \
     DYNAMIC_DESKTOPS_TEST_HOME="$home" KWIN_COMPOSE=O2 \
     xvfb-run -a dbus-run-session -- bash -eu -o pipefail -s <<'SESSION'
 kwin_x11 --version
+accelerator=$(dpkg-query -L kglobalacceld | grep -E '^/usr/lib[^ ]*/kglobalacceldkwin_x11 >"$HOME/kwin-x11.log" 2>&1 &
+pid=$!
+cleanup() {
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" || true
+    tail -n 60 "$HOME/kwin-x11.log"
+}
+trap cleanup EXIT
+gdbus wait --session --timeout 20 org.kde.KWin
+gdbus wait --session --timeout 15 org.kde.kglobalaccel
+sleep 2
+gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded overview
+python3 tests/editor_smoke.py verify-restart
+
+kwriteconfig6 --file kwinrc --group Plugins --key dynamicdesktopsEnabled false
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
+kpackagetool6 --type KWin/Script --remove dynamicdesktops
+echo "KWin install, update, shortcuts, focus and uninstall passed"
+SESSION
+)
+"$accelerator" &
+gdbus wait --session --timeout 15 org.kde.kglobalaccel
 kwin_x11 >"$HOME/kwin-x11.log" 2>&1 &
 pid=$!
 cleanup() {

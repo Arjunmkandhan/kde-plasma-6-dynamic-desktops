@@ -37,7 +37,8 @@ jobs:
           apt-get update -qq
           apt-get install -y --no-install-recommends git ca-certificates python3 \
             kwin-wayland kwin-common kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
-            libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools qt6-wayland xvfb xauth breeze-cursor-theme kwin-x11 kglobalacceld
+            libgl1-mesa-dri python3-dbus python3-pyqt6 pyqt6-dev-tools qt6-wayland xvfb xauth breeze-cursor-theme kwin-x11 kglobalacceld \
+            milou qml6-module-org-kde-kcmutils qml6-module-qtquick-effects
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
