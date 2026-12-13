@@ -26,7 +26,8 @@ def defaults():
 
 
 def config(tool, name, value):
-    return subprocess.run([tool, "--file", "kwinrc", "--group", GROUP, "--key", name, value],
+    args = ["--default", value] if tool == "kreadconfig6" else [value]
+    return subprocess.run([tool, "--file", "kwinrc", "--group", GROUP, "--key", name, *args],
                           check=True, capture_output=True, text=True, timeout=3).stdout.strip()
 
 
