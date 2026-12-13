@@ -36,7 +36,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends git ca-certificates python3 \
-            kwin-wayland kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
+            kwin-wayland kwin-common kpackagetool6 libkf6config-bin dbus-daemon libglib2.0-bin \
             libgl1-mesa-dri
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -44,4 +44,7 @@ jobs:
       - name: Exercise the installed script with two virtual outputs
         run: |
           python3 tools/build.py
+          # A virtual compositor needs no real-time scheduling capability.
+          getcap /usr/bin/kwin_wayland
+          install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
           bash tests/kwin.sh dist/*.kwinscript
