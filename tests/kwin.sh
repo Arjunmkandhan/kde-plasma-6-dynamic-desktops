@@ -129,7 +129,7 @@ sleep 1
 kill "$pid"
 wait "$pid" || true
 KWIN_COMPOSE=O2 xvfb-run -a sh -c '
-    echo $ > "$HOME/kwin.pid"
+    echo $$ > "$HOME/kwin.pid"
     exec kwin_wayland --x11-display "$DISPLAY" --no-lockscreen --no-kactivities
 ' >>"$HOME/kwin.log" 2>&1 &
 nested=$!
@@ -138,6 +138,7 @@ for i in {1..60}; do
     sleep 0.1
 done
 pid=$(cat "$HOME/kwin.pid")
+[[ "$pid" =~ ^[0-9]+$ ]]
 gdbus wait --session --timeout 20 org.kde.KWin
 gdbus wait --session --timeout 15 org.kde.kglobalaccel
 sleep 2

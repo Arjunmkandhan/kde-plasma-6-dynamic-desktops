@@ -94,7 +94,7 @@ Python 3 builds the archive. Node.js 18+ runs the offline behavior tests. The KW
 python3 tools/check.py
 ```
 
-The check builds twice, compares the bytes, inspects metadata and runs tests on the JavaScript extracted from the archive. CI also runs [a Qt engine check](tests/qt_smoke.py) and [a disposable KWin session](tests/kwin.sh). See [the workflow](.github/workflows/checks.yml) for dependencies.
+The check builds twice, compares the bytes, inspects metadata and runs tests on the JavaScript extracted from the archive. CI also runs [a Qt engine check](tests/qt_smoke.py) and [disposable KWin sessions](tests/kwin.sh). See [the workflow](.github/workflows/checks.yml) for dependencies.
 
 | File | Responsibility |
 | --- | --- |
@@ -106,4 +106,4 @@ The check builds twice, compares the bytes, inspects metadata and runs tests on 
 | [editor.py](package/contents/settings/editor.py) and [kde.py](package/contents/settings/kde.py) | Qt dialog and KDE integration. |
 | [build.py](tools/build.py) | Bundle the modules into KWin's single JavaScript entry point. |
 
-For a live check, start with two empty desktops, create a third and verify it becomes active. Switch to the middle one, remove it and verify the first becomes active. Remove the first, then try removing the sole survivor. Check that changing both shortcuts survives a fresh login. Record the KWin version, display configuration and session type with the results.
+For a live check, start with two empty desktops, create a third and verify it becomes active. Switch to the middle one, remove it and verify the first becomes active. Remove the first, then try removing the sole survivor. Check that changing both shortcuts survives a fresh login. Open Desktop Grid, drag a window to a neighboring desktop, and check its location. In automatic mode open a window on the last desktop, then close it and wait for the spare to be removed. Record the KWin version, display configuration and session type with the results.
